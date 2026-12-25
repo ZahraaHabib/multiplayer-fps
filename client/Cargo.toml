@@ -1,0 +1,15 @@
+[package]
+name = "client"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "client"
+path = "src/main.rs"
+
+[dependencies]
+shared = { path = "../shared" }
+# `audio` is not a default feature: without it every play_sound call compiles
+# to a stub that prints a warning and makes no noise.
+macroquad = { version = "0.4", features = ["audio"] }
+symphonia = { version = "0.6.1", default-features = false, features = ["mp3", "wav", "pcm", "ogg", "vorbis"] }

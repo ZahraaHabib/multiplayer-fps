@@ -1,0 +1,49 @@
+# Run the Maze Wars server in a container.
+#
+#   docker compose up --build          # start the server (UDP 34254)
+#   docker compose run --rm testclient # run a headless test client against it
+#
+# The server publishes UDP 34254 on the host, so clients on OTHER machines can
+# connect using this host's LAN IP, e.g. 192.168.1.10:34254.
+
+services:
+  server:
+    build: .
+    image: mazewars-server
+    container_name: mazewars-server
+    ports:
+      - "34254:34254/udp"
+    environment:
+      BIND_ADDR: "0.0.0.0:34254"
+      # Level and AI configuration (see `server --help`). All optional:
+      #   MAZEWARS_LEVEL: "3"        # start on built-in level 3
+      #   MAZEWARS_GEN:   "hard"     # or generate levels instead
+      #   MAZEWARS_SEED:  "42"       # ...reproducibly
+      #   MAZEWARS_MAP:   "/levels/arena.txt"
+      MAZEWARS_BOTS: "0"
+    restart: unless-stopped
+
+  # Optional: a headless client that connects to the server container and
+  # prints state updates. Verifies the UDP protocol end-to-end.
+  testclient:
+    image: mazewars-server
+    depends_on:
+      - server
+    entrypoint: ["testclient", "server:34254", "docker-tester"]
+    profiles:
+      - test
+
+  # Optional: the level editor. Mounts ./levels so the maps you save land on
+  # the host, ready to be passed back as MAZEWARS_MAP.
+  #
+  #   docker compose run --rm editor
+  editor:
+    image: mazewars-server
+    entrypoint: ["editor"]
+    stdin_open: true
+    tty: true
+    volumes:
+      - ./levels:/levels
+    working_dir: /levels
+    profiles:
+      - tools
